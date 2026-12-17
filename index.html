@@ -6,13 +6,37 @@
     <title>NETZBLICK – Alex und die Funkstille</title>
     <style>
       html, body { margin: 0; height: 100%; background: #0b1030; overflow: hidden; }
-      body { display: flex; align-items: center; justify-content: center; touch-action: none; }
+      body { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
       #spiel canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-      #spiel { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+      #spiel { min-width: 0; touch-action: none; }
+      footer {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        padding-bottom: env(safe-area-inset-bottom);
+        font: 500 13px/1.3 system-ui, sans-serif;
+        border-top: 1px solid #25395a;
+      }
+      footer a {
+        display: grid;
+        place-items: center;
+        padding: 0 clamp(8px, 2vw, 18px);
+        min-height: 34px;
+        color: #c3d4ea;
+        text-underline-offset: 3px;
+      }
+      footer a:hover, footer a:focus-visible { color: #ffda86; }
+      footer a:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+      @media (pointer: coarse) { footer a { min-height: 44px; } }
     </style>
   </head>
   <body>
     <div id="spiel"></div>
+    <footer>
+      <a href="https://tinfo.space/about/impressum" target="_blank" rel="noopener noreferrer">Impressum</a>
+      <a href="https://tinfo.space/about/privacy" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+      <a href="https://contact.tinfo.space/" target="_blank" rel="noopener noreferrer">Kontakt</a>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

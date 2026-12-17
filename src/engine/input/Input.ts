@@ -11,7 +11,7 @@ const KEYMAP: Record<string, Button> = {
   ArrowRight: 'right', KeyD: 'right',
   Space: 'a', Enter: 'a', KeyE: 'a',
   Escape: 'b', Backspace: 'b', ShiftLeft: 'b', ShiftRight: 'b', KeyX: 'b',
-  KeyM: 'menu', Tab: 'menu',
+  KeyM: 'menu',
   KeyH: 'help',
   KeyN: 'net',
 };
@@ -28,6 +28,12 @@ export class Input {
 
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
+      // Tab und Enter für die Navigation in der Fußzeile freihalten.
+      if (e.target instanceof HTMLAnchorElement) {
+        if (e.key === 'Escape') e.target.blur();
+        if (['Tab', 'Enter', 'Escape', 'Shift'].includes(e.key)) return;
+        if (KEYMAP[e.code] || this.textMode) e.target.blur();
+      }
       if (this.textMode && e.key.length === 1) {
         this.typed.push(e.key);
         e.preventDefault();
