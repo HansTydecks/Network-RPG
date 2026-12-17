@@ -6,7 +6,13 @@ Alex lebt im sächsischen Dorf Kabelitz und bekommt von Tante Ada eine Brille, d
 
 - **Einsatz:** Ergänzung zum Unterricht, für Erstvermittlung (induktiv, explorativ) und Wiederholung
 - **Inhalte:** Spiralcurricular nach dem Lehrplan Gymnasium Sachsen (Kl. 7, 8, 9, 10, Oberstufe), ergänzt um den Bildungsplan BW (Berufliches Gymnasium)
-- **Technik:** TypeScript, Vite, Phaser 4; alle Grafiken und Sounds selbst erstellt; statisch auf GitHub Pages, offline-fähig, ohne Accounts und Tracking
+- **Technik:** TypeScript, Vite, Phaser 4; prozedurale Pixelgrafik und Sounds, KI-generiertes Titelpanorama; statisch auf GitHub Pages, offline-fähig, ohne Accounts und Tracking
+
+## Grafikausgabe
+
+Das Spiel rendert mit 960 × 540 Pixeln. Figuren, Bäume und Dächer werden getrennt von den Bodenkacheln gezeichnet. Lichtkarten und Fensterstrahlen funktionieren auch im Canvas-Modus. Bei aktivem WebGL ziehen zusätzlich Wolkenschatten über die Außenkarten.
+
+Für eine einzelne, offline nutzbare HTML-Datei nach der Installation `npm run build` und anschließend `node tools/standalone.mjs` ausführen. Die Datei liegt unter `dist/Netzblick.html`. Beim Wechsel des Browsers oder der Adresse lässt sich der Spielstand mit dem Speichercode übertragen.
 
 ## Status
 

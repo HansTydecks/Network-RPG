@@ -18,6 +18,7 @@ export class MinigameLabScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.setOrigin(0, 0).setZoom(3);
     this.inp = this.registry.get('input');
     this.ui = new UiStack();
     this.cameras.main.setBackgroundColor(PAL.nacht);

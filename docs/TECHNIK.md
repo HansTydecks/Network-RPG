@@ -2,7 +2,7 @@
 
 ## Stand der Umsetzung
 
-**M0 „Fundament" ist fertig:** Phaser 4 + TypeScript + Vite, alle Grafiken und die Schrift aus Code, Kachelbewegung, Dialoge, Menü, Script-System, Hilfe von Ping, Netzblick-Brille, Speichercode, Schulkalender mit Lehrkraft-Codes, Touch-Steuerung.
+**M0 „Fundament" ist fertig:** Phaser 4 + TypeScript + Vite, Grafiken und Schrift aus Code mit lokalem Titelpanorama, Kachelbewegung, Dialoge, Menü, Script-System, Hilfe von Ping, Netzblick-Brille, Speichercode, Schulkalender mit Lehrkraft-Codes, Touch-Steuerung.
 
 **M1 „Vertical Slice" ist fertig** (ca. 30–45 Minuten Spielzeit):
 
@@ -116,17 +116,10 @@ Hilfreiche URL-Parameter: `?kontaktbogen` zeigt alle Grafiken auf einer Seite.
 | Offline | PWA (Service Worker) + ZIP-Download | Läuft nach dem ersten Laden offline; ZIP auf Schulserver/USB-Stick möglich. |
 | Datenschutz | Keine Accounts, kein Tracking, keine externen Requests (Fonts, CDNs – alles selbst gehostet) | DSGVO-konform für Schulen, einbindbar per Link in LernSax. |
 
-### 2.2 Grafik – vollständig selbst erstellt
-- **Pixel-Art als Text-Raster im Code**: Jede Grafik (Kacheln, Figuren, Items, Porträts) ist ein Raster aus Zeichen + einer eigenen Farbpalette, z. B.
-  ```ts
-  export const PING_IDLE = px(`
-    ....aaaa....
-    ...abbbba...
-    ..abbcbbba..`, { a: 'outline', b: 'grey', c: 'eye' });
-  ```
-  Beim Start werden daraus Phaser-Texturen erzeugt. Vorteile: 100 % eigene Grafik, versionierbar (Git-Diffs), von dir editierbar, keine externen Assets.
-- `tools/render-sprites.ts` exportiert alle Grafiken zusätzlich als PNG-Kontaktbogen (Vorschau/Dokumentation).
-- **Auflösung**: intern 320×180 (16:9), ganzzahlig skaliert (1280×720, 1920×1080 pixelgenau). Kacheln 16×16, Figuren 16×16 im Chibi-Stil (wie Pokémon auf dem Game Boy), 3 Richtungen × 3 Laufbilder (rechts = gespiegelt links).
+### 2.2 Grafik
+- Phaser skaliert das logische Spielfeld von 320 × 180 auf 960 × 540 Pixel. Kacheln belegen weiterhin 16 × 16 logische Einheiten. Die Figuren verwenden 18 × 23 Pixel pro Bild, neun Richtungs- und Laufbilder sowie eigene Bilder zum Atmen und Blinzeln. Alle Welt-Sprites werden in Originalgröße auf ganzen Pixeln gezeichnet.
+- `src/content/art/village.ts` erzeugt Dächer, Stämme und Baumkronen. `src/engine/gfx/lighting.ts` berechnet die Lichtkarten beim Kartenwechsel und steuert die bewegten Baumkronen und das Sonnenlicht. Die Spiellogik verwendet weiterhin die ursprüngliche Kollisionskarte.
+- Das KI-generierte Titelpanorama liegt in `public/kabelitz.png`. Phaser erzeugt die übrigen Spieltexturen beim Start oder beim ersten Betreten einer Karte.
 - **Eigene Palette** (~32 Farben), **eigene Bitmap-Schrift** mit Umlauten/ß.
 - **Netzblick-Overlay farbenblind-sicher**: Nicht nur Farbe, sondern Form: Kabel = Linien (gestrichelt/durchgezogen je Medium), Funk = Ringwellen, Pakete = Briefumschlag-Symbole, verschlüsselt = Schloss-Symbol.
 - **Audio selbst erzeugt**: kleiner WebAudio-Chiptune-Synth (Rechteck/Dreieck/Rauschen), Songs als Notenfolgen im Code, prozedurale Soundeffekte.
@@ -136,7 +129,7 @@ Hilfreiche URL-Parameter: `?kontaktbogen` zeigt alle Grafiken auf einer Seite.
 network-RPG/
   index.html, package.json, tsconfig.json, vite.config.ts
   src/
-    main.ts                       Phaser-Config (320×180, pixelArt, Scale FIT)
+    main.ts                       Phaser-Config (960×540, pixelArt, Scale FIT)
     engine/
       scenes/   Boot, Title, World, UI (HUD+Dialog), Menu, MinigameHost, Battle, Travel (Weltkarte)
       world/    MapLoader, GridMover (Pokémon-artige Kachelbewegung), Collision, Interact, Warps, Camera
@@ -206,7 +199,7 @@ network-RPG/
 ### 2.8 Bedienung & Barrierefreiheit
 - Tastatur (Pfeile/WASD, Leertaste/Enter = A, Esc = B, `H` = Hilfe, `N` = Brille, `M` = Menü), Gamepad, **Touch-Steuerung für Tablets**.
 - Textgeschwindigkeit, große Schrift, optionale serifenlose Leseschrift, keine Zeitdruck-Pflicht, Lautstärke getrennt für Musik/Effekte.
-- Läuft flüssig auf alten Schulrechnern (320×180 intern).
+- Die Leistung auf älteren Schulrechnern muss mit 960×540 erneut geprüft werden.
 
 ---
 

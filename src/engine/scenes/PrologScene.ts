@@ -1,3 +1,4 @@
+import { lens } from '../gfx/lighting';
 import Phaser from 'phaser';
 import { audio } from '../audio/Audio';
 import { PROLOG_SCREEN } from '../../content/art/prolog';
@@ -27,6 +28,7 @@ export class PrologScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.setOrigin(0, 0).setZoom(3);
     audio.musik('nacht');
     this.inp = this.registry.get('input');
     this.t = 0;
@@ -34,15 +36,16 @@ export class PrologScene extends Phaser.Scene {
     this.lines = [];
     this.cameras.main.setBackgroundColor('#000000');
     this.add.image(0, 0, 'prolog_bg').setOrigin(0);
+    lens(this, true);
     ZEILEN.forEach((_, i) => {
-      const t = this.add.bitmapText(PROLOG_SCREEN.x + 3, PROLOG_SCREEN.y + 3 + i * 10, FONT_KEY, '').setTint(0x7dff9a);
+      const t = this.add.bitmapText(PROLOG_SCREEN.x + 3, PROLOG_SCREEN.y + 3 + i * 10, FONT_KEY, '').setScale(0.66).setTint(0x7dff9a);
       this.lines.push(t);
     });
     this.hand = this.add.sprite(176, 116, 'prolog_hand', 0).setOrigin(0);
     this.symbol = this.add.image(PROLOG_SCREEN.x + PROLOG_SCREEN.w / 2, PROLOG_SCREEN.y + PROLOG_SCREEN.h / 2, 'funkstille').setScale(2).setAlpha(0);
     const text = 'Irgendwo in Kabelitz, mitten in der Nacht …';
-    this.caption = this.add.bitmapText(Math.round(160 - measureText(text) / 2), 6, FONT_KEY, text).setTint(hexToInt(PAL.grau4));
-    this.add.bitmapText(4, 170, FONT_KEY, 'Esc: überspringen').setTint(hexToInt(PAL.grau2));
+    this.caption = this.add.bitmapText(Math.round(160 - measureText(text) / 2), 6, FONT_KEY, text).setDepth(2).setTint(hexToInt(PAL.creme));
+    this.add.bitmapText(4, 170, FONT_KEY, 'Esc: überspringen').setDepth(2).setTint(hexToInt(PAL.grau3));
     this.cameras.main.fadeIn(800);
   }
 

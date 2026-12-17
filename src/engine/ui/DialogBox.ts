@@ -1,5 +1,6 @@
+import { SPEAKERS } from '../../content/speakers';
 import Phaser from 'phaser';
-import { wrapText } from '../gfx/fontGlyphs';
+import { measureText, wrapText } from '../gfx/fontGlyphs';
 import { PAL } from '../gfx/palette';
 import type { Input } from '../input/Input';
 import { audio } from '../audio/Audio';
@@ -38,10 +39,27 @@ export class DialogBox implements Modal {
     this.root.add(g);
     if (name) {
       const tag = scene.add.graphics();
-      const w = name.length * 6 + 14;
-      drawPanel(tag, BOX.x + 6, BOX.y - 13, w, 16, PAL.blau1);
+      const id = Object.keys(SPEAKERS).find(key => SPEAKERS[key] === name);
+      const key = id && scene.textures.exists('char_' + id) ? 'char_' + id : id;
+      const portrait = key && scene.textures.exists(key);
+      const inset = portrait ? 26 : 7;
+      const w = measureText(name) + inset + 8;
+      drawPanel(tag, BOX.x + 6, BOX.y - 15, w, 18, '#1c3857');
       this.root.add(tag);
-      this.root.add(uiText(scene, BOX.x + 13, BOX.y - 9, name, PAL.gelb));
+      if (key && portrait) {
+        const human = key.startsWith('char_');
+        const avatar = scene.add.sprite(BOX.x + 19, BOX.y + 1, key, 0)
+          .setOrigin(0.5, 1).setScrollFactor(0);
+        if (human) {
+          const blink = scene.time.addEvent({ delay: 3000, loop: true, callback: () => {
+            avatar.setFrame(9);
+            scene.time.delayedCall(140, () => { if (avatar.scene) avatar.setFrame(0); });
+          } });
+          avatar.once('destroy', () => blink.remove());
+        } else if (scene.anims.exists(key + '_idle')) avatar.play(key + '_idle');
+        this.root.add(avatar);
+      }
+      this.root.add(uiText(scene, BOX.x + 6 + inset, BOX.y - 11, name, PAL.gelb));
     }
     for (let i = 0; i < LINES; i++) {
       const t = uiText(scene, BOX.x + 10, BOX.y + 8 + i * 12, '');

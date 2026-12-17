@@ -99,8 +99,11 @@ function wall(b: PixBuf, edgeL: boolean, edgeR: boolean) {
   b.rect(0, 0, T, T, PAL.creme);
   speckle(b, 21, [PAL.braun4], 0.05);
   b.hline(0, T - 2, T, PAL.braun3).hline(0, T - 1, T, PAL.ink);
-  if (edgeL) b.vline(0, 0, T, PAL.ink);
-  if (edgeR) b.vline(T - 1, 0, T, PAL.ink);
+  b.hline(0, 0, 16, '#97564a').hline(0, 1, 16, '#d6a677').hline(0, 13, 16, '#965940');
+  if (edgeL || edgeR) {
+    for (let i = 0; i < 12; i++) b.hline(edgeL ? i + 1 : 13 - i, 12 - i, 2, '#86503d');
+    for (const x of [0, 14]) b.rect(x, 0, 2, 15, '#56303a').vline(x, 1, 13, '#a26142');
+  }
 }
 
 function tree(part: 'tl' | 'tr' | 'bl' | 'br'): (b: PixBuf) => void {
@@ -251,6 +254,8 @@ export const TILES: TileDef[] = [
       b.vline(7, 2, 9, PAL.weiss).hline(3, 6, 10, PAL.weiss);
       b.set(4, 3, PAL.blau4).set(5, 3, PAL.blau4).set(4, 4, PAL.blau4);
       b.hline(2, 12, 12, PAL.braun3);
+      b.rect(2, 10, 12, 2, PAL.gruen1);
+      for (let x = 3; x < 14; x += 2) b.set(x, 10, x % 3 ? PAL.rot3 : PAL.gelb).set(x - 1, 9, PAL.gruen3);
     },
   },
   {
@@ -343,7 +348,8 @@ export const TILES: TileDef[] = [
       b.rect(1, 2, 14, 14, PAL.braun2).frame(1, 2, 14, 14, PAL.ink);
       b.rect(3, 4, 10, 6, PAL.weiss).frame(3, 4, 10, 6, PAL.grau3);
       b.rect(2, 11, 12, 5, PAL.blau2);
-      b.hline(2, 11, 12, PAL.blau3);
+      b.hline(2, 11, 12, PAL.blau3).hline(3, 12, 10, PAL.blau4);
+      b.vline(12, 5, 4, PAL.grau4).hline(4, 8, 8, PAL.grau4);
     },
   },
   {
@@ -353,6 +359,8 @@ export const TILES: TileDef[] = [
     draw: (b) => {
       b.rect(1, 0, 14, 14, PAL.blau2).vline(1, 0, 14, PAL.ink).vline(14, 0, 14, PAL.ink);
       for (let y = 2; y < 12; y += 4) b.hline(2, y, 12, PAL.blau3);
+      b.vline(2, 0, 13, PAL.blau3).rect(11, 0, 3, 13, PAL.blau1);
+      b.hline(3, 11, 8, PAL.creme).hline(3, 12, 8, PAL.blau4);
       b.rect(1, 13, 14, 3, PAL.braun2).frame(1, 13, 14, 3, PAL.ink);
     },
   },
@@ -361,8 +369,11 @@ export const TILES: TileDef[] = [
     layer: 'deco',
     solid: true,
     draw: (b) => {
-      b.rect(0, 6, 16, 4, PAL.braun3).hline(0, 6, 16, PAL.braun4).hline(0, 9, 16, PAL.braun1);
+      b.rect(0, 4, 16, 7, PAL.braun3).hline(0, 4, 16, PAL.braun4).hline(0, 8, 16, PAL.braun4);
+      b.hline(0, 9, 16, PAL.braun2).hline(0, 10, 16, PAL.braun1);
       b.rect(1, 10, 2, 6, PAL.braun2).rect(13, 10, 2, 6, PAL.braun2);
+      b.rect(4, 4, 7, 4, PAL.creme).hline(5, 5, 4, PAL.grau3).hline(5, 6, 3, PAL.grau3);
+      b.rect(12, 3, 3, 4, PAL.rot2).vline(13, 1, 3, PAL.gelb);
     },
   },
   {
@@ -370,7 +381,8 @@ export const TILES: TileDef[] = [
     layer: 'deco',
     solid: true,
     draw: (b) => {
-      b.rect(0, 6, 16, 4, PAL.braun3).hline(0, 6, 16, PAL.braun4).hline(0, 9, 16, PAL.braun1);
+      b.rect(0, 4, 16, 7, PAL.braun3).hline(0, 4, 16, PAL.braun4).hline(0, 8, 16, PAL.braun4);
+      b.hline(0, 9, 16, PAL.braun2).hline(0, 10, 16, PAL.braun1);
       b.rect(1, 10, 2, 6, PAL.braun2).rect(13, 10, 2, 6, PAL.braun2);
       b.rect(3, 0, 10, 7, PAL.grau1).rect(4, 1, 8, 5, PAL.blau2);
       b.hline(5, 2, 4, PAL.blau4).hline(5, 4, 5, PAL.blau3);
@@ -439,6 +451,9 @@ export const TILES: TileDef[] = [
       b.rect(3, 1, 10, 9, PAL.blau4).frame(2, 0, 12, 11, PAL.braun1);
       b.vline(7, 1, 9, PAL.weiss).hline(3, 5, 10, PAL.weiss);
       b.rect(3, 7, 4, 2, PAL.gruen3).rect(8, 8, 5, 1, PAL.gruen3);
+      for (const x of [0, 13]) {
+        b.rect(x, 0, 3, 12, PAL.rot2).vline(x, 0, 11, PAL.orange).hline(x, 8, 3, PAL.gelb);
+      }
     },
   },
   // --- Erdgeschoss (Kapitel 1) ---

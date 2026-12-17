@@ -1,13 +1,18 @@
 import Phaser from 'phaser';
 import { buildAllTextures, buildAnimations } from '../gfx/textures';
 
-/** Erzeugt beim Start alle Grafiken aus dem Code – es wird nichts geladen. */
+/** Lädt das Titelbild und erzeugt die Spielgrafiken. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
   }
 
+  preload() {
+    this.load.image('panorama', 'kabelitz.png');
+  }
+
   create() {
+    this.cameras.main.setOrigin(0, 0).setZoom(3);
     buildAllTextures(this);
     buildAnimations(this);
     const params = new URLSearchParams(location.search);

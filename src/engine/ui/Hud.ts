@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { measureText, wrapText } from '../gfx/fontGlyphs';
-import { PAL, hexToInt } from '../gfx/palette';
+import { PAL } from '../gfx/palette';
 import { drawPanel, screenContainer, uiText, type Modal } from './widgets';
 import type { Button, Input } from '../input/Input';
 import { audio, type Geraeusch } from '../audio/Audio';
@@ -33,14 +33,14 @@ export class Hud {
 
     let x = 318;
     for (const [taste, wort, button] of [...TASTEN].reverse()) {
-      const w = measureText(wort) + 13;
+      const w = measureText(wort) + 17;
       x -= w + 2;
       const g = scene.add.graphics();
-      g.fillStyle(hexToInt(PAL.ink), 0.55).fillRect(x, 2, w, 11);
-      g.fillStyle(hexToInt(PAL.creme), 0.9).fillRect(x + 1, 3, 8, 9);
-      const k = uiText(scene, x + 2, 3, taste, PAL.ink);
-      const t = uiText(scene, x + 11, 3, wort, PAL.creme).setAlpha(0.85);
-      const hit = scene.add.zone(x, 2, w, 11).setOrigin(0).setScrollFactor(0).setInteractive({ useHandCursor: true });
+      g.fillStyle(0x0b1633, 0.89).fillRoundedRect(x, 3, w, 13, 2);
+      g.fillStyle(0xffda86).fillRoundedRect(x + 2, 5, 9, 9, 1);
+      const k = uiText(scene, x + 4, 5, taste, PAL.ink);
+      const t = uiText(scene, x + 13, 5, wort, PAL.weiss);
+      const hit = scene.add.zone(x, 3, w, 13).setOrigin(0).setScrollFactor(0).setInteractive({ useHandCursor: true });
       if (input) hit.on('pointerdown', () => input.tap(button));
       this.root.add([g, k, t, hit]);
     }
@@ -57,7 +57,7 @@ export class Hud {
   setTime(label: string) {
     this.timeTag.setText(label).setX(5);
     this.timeBg.clear();
-    if (label) this.timeBg.fillStyle(hexToInt(PAL.ink), 0.55).fillRect(2, 167, measureText(label) + 6, 12);
+    if (label) this.timeBg.fillStyle(0x0b1633, 0.85).fillRoundedRect(2, 167, measureText(label) + 7, 12, 2);
   }
 
   /** Merkt sich die Aufgabe; bei einer neuen blinkt kurz ein Hinweis auf (blockiert nichts). */

@@ -1,3 +1,5 @@
+import { TILES } from '../../content/art/tiles';
+import { scenery, sunlight, type Foreground } from '../gfx/lighting';
 import Phaser from 'phaser';
 import { MAPS } from '../../content/maps';
 import { ITEMS } from '../../content/items';
@@ -73,12 +75,14 @@ export class WorldScene extends Phaser.Scene {
   private def!: MapDef;
   private parsed!: ParsedMap;
   private mapObjects: Phaser.GameObjects.GameObject[] = [];
+  private foreground: Foreground[] = [];
   private tilemap?: Phaser.Tilemaps.Tilemap;
   private player!: Actor;
   private ping?: Actor;
   private npcs: { def: NpcDef; actor: Actor }[] = [];
   private props: { def: InteractDef; sprite: Phaser.GameObjects.Image }[] = [];
   private entityObjects: Phaser.GameObjects.GameObject[] = [];
+  private rays?: Phaser.GameObjects.Shader;
   private tintRect?: Phaser.GameObjects.Rectangle;
   private net?: NetVision;
   private scriptRunning = false;
@@ -94,6 +98,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.setOrigin(0, 0).setZoom(3);
     this.state = this.registry.get('state');
     this.inp = this.registry.get('input');
     this.ui = new UiStack();
@@ -130,8 +135,18 @@ export class WorldScene extends Phaser.Scene {
     map.createBlankLayer('kanten', ts)!.setDepth(1).putTilesAt(extra.kanten, 0, 0);
     map.createBlankLayer('schatten', ts)!.setDepth(2).putTilesAt(extra.schatten, 0, 0);
     const deco = map.createBlankLayer('deco', ts)!.setDepth(10);
-    deco.putTilesAt(this.parsed.deco, 0, 0);
+    // Die mehrteiligen Häuser werden als Ganzes über der Kollisionskarte gezeichnet.
+    const sceneryTiles = this.parsed.deco.map((row, y) => row.map((i, x) => {
+      const covered = TILES[this.parsed.deco[y-1]?.[x]]?.id.startsWith('traufe_');
+      return covered || /^(baum_|busch$|laterne$|dach_|traufe_)/.test(TILES[i]?.id ?? '') ? -1 : i;
+    }));
+    deco.putTilesAt(sceneryTiles, 0, 0);
+    // Phaser berechnet worldView um die Bildschirmmitte, auch bei Ursprung (0,0).
+    for (const layer of map.layers) layer.tilemapLayer.setSkipCull(true);
     this.tilemap = map;
+    const decor = scenery(this, this.parsed, !!this.def.outdoor);
+    this.mapObjects.push(...decor.items);
+    this.foreground = decor.foreground;
     this.cameras.main.setBackgroundColor(this.def.outside ?? PAL.gruen1);
     for (const d of this.def.dekor ?? []) this.mapObjects.push(this.add.image(d.x * TILE, d.y * TILE, `tile_${d.tile}`).setOrigin(0).setDepth(3));
 
@@ -140,6 +155,8 @@ export class WorldScene extends Phaser.Scene {
     this.placePing();
     this.tintRect = this.add.rectangle(-200, -200, this.parsed.width * TILE + 400, this.parsed.height * TILE + 400, 0, 0).setOrigin(0).setDepth(55);
     this.mapObjects.push(this.tintRect);
+    this.rays = this.def.outdoor && this.game.renderer.type === Phaser.WEBGL ? sunlight(this) : undefined;
+    if (this.rays) this.mapObjects.push(this.rays);
     this.applyTint();
 
     this.net = new NetVision(this, this.def.net, this.parsed.width, this.parsed.height, (f) => this.state.flags.has(f as FlagId), () => (this.state.items.has('netzblick_v2') ? 2 : 1));
@@ -148,16 +165,16 @@ export class WorldScene extends Phaser.Scene {
     this.updateCamera();
     this.ambiente?.destroy();
     const arten = ambienteFuer(id, !!this.def.outdoor, aktuelleTageszeit(this.state) === 'nacht');
+    if (!this.def.outdoor && !arten.length) arten.push('staub');
     this.ambiente = new Ambiente(this, arten, this.parsed.width * TILE, this.parsed.height * TILE);
   }
 
   private makeActor(key: string, x: number, y: number, dir: Dir, anim?: string, list = this.mapObjects): Actor {
     const isChar = key.startsWith('char_');
     const sprite = this.add.sprite(x * TILE, y * TILE, key, isChar ? FRAME_BASE[dir] : 0).setOrigin(0, 0);
-    if (isChar) sprite.setFlipX(dir === 'right');
+    if (isChar) sprite.setOrigin(0.5, 1).setFlipX(dir === 'right');
     if (anim) sprite.play(anim);
     const schatten = this.add.image(0, 0, 'schatten').setOrigin(0).setDepth(5);
-    if (!isChar) schatten.setScale(key === 'ping' ? 0.75 : 1, 1);
     list.push(sprite, schatten);
     const a: Actor = { sprite, schatten, key, x, y, dir, moving: false, fromX: x, fromY: y, t: 0, dur: WALK_MS };
     this.syncActor(a);
@@ -182,7 +199,7 @@ export class WorldScene extends Phaser.Scene {
     }
     const cool = pingMitSonnenbrille();
     const sprite = this.add.sprite(px * TILE, py * TILE, cool ? 'ping_cool' : 'ping', 0).setOrigin(0, 0).play(cool ? 'ping_cool_idle' : 'ping_idle');
-    const schatten = this.add.image(0, 0, 'schatten').setOrigin(0).setDepth(5).setScale(0.75, 1);
+    const schatten = this.add.image(0, 0, 'ping_shadow').setOrigin(0).setDepth(5);
     this.mapObjects.push(sprite, schatten);
     this.ping = { sprite, schatten, key: 'ping', x: px, y: py, dir: 'down', moving: false, fromX: px, fromY: py, t: 0, dur: WALK_MS };
     this.syncActor(this.ping);
@@ -201,7 +218,7 @@ export class WorldScene extends Phaser.Scene {
         this.npcs.push({ def: e, actor: this.makeActor(key, e.x, e.y, e.dir, e.anim, this.entityObjects) });
       } else if (e.kind === 'interact' && e.tile) {
         if (e.visibleIf && !evalCond(e.visibleIf, this.state)) continue;
-        const sprite = this.add.image(e.x * TILE, e.y * TILE, `tile_${e.tile}`).setOrigin(0).setDepth(100 + e.y - 0.5);
+        const sprite = this.add.image(e.x * TILE, e.y * TILE, `tile_${e.tile}`).setOrigin(0).setDepth(20 + e.y / 2 - 0.25);
         this.entityObjects.push(sprite);
         this.props.push({ def: e, sprite });
       }
@@ -213,6 +230,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private applyTint() {
+    this.rays?.setVisible(aktuelleTageszeit(this.state) !== 'nacht');
     const t = tageszeitTint(this.state, !!this.def.outdoor);
     if (!this.tintRect) return;
     if (t) this.tintRect.setFillStyle(t[0], t[1]).setVisible(true);
@@ -234,8 +252,19 @@ export class WorldScene extends Phaser.Scene {
     const px = Phaser.Math.Linear(a.fromX, a.x, k) * TILE;
     const py = Phaser.Math.Linear(a.fromY, a.y, k) * TILE;
     const hop = a.key === 'ping' && a.moving ? -Math.sin(k * Math.PI) * 3 : 0;
-    a.sprite.setPosition(Math.round(px), Math.round(py + hop - (a.key === 'ping' ? 2 : 0)));
-    a.sprite.setDepth(100 + py / TILE + (a.key === 'ping' ? -0.1 : 0));
+    if (a.key.startsWith('char_')) {
+      const phase = this.time.now + a.x * 241 + a.y * 473;
+      if (!a.moving && !a.sprite.anims.isPlaying) {
+        const idle = FRAME_BASE[a.dir];
+        const frame = a.dir === 'down' && phase % 4100 < 145 ? 9
+          : Math.sin(phase / 470) > 0.55 ? 10 + idle / 3 : idle;
+        if (a.sprite.frame.name !== String(frame)) a.sprite.setFrame(frame);
+      }
+      a.sprite.setPosition(Math.round(px) + 8, Math.round(py) + 16);
+    } else a.sprite.setPosition(Math.round(px), Math.round(py + hop - (a.key === 'ping' ? 2 : 0)));
+    // Im Netzblick bleiben die Figuren über der abgedunkelten Karte sichtbar.
+    const depth = (this.net?.on ? 100 : 20) + py / TILE / 2 + (a.key === 'ping' ? -0.1 : 0);
+    if (depth !== a.sprite.depth) a.sprite.setDepth(depth);
     a.schatten.setPosition(Math.round(px) + (a.key === 'ping' ? 4 : 2), Math.round(py) + 13);
   }
 
@@ -271,6 +300,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------- Spielschleife ----------
 
   update(_time: number, dt: number) {
+    this.hud.setVisible(!this.ui.active);
     this.touch?.setDpadVisible(!this.ui.active);
     audio.musik(this.liedFuerOrt());
     if (this.ui.active) {
@@ -281,6 +311,17 @@ export class WorldScene extends Phaser.Scene {
     this.stepActor(this.player, dt, true);
     if (this.ping) this.stepActor(this.ping, dt, false);
     this.wandern(dt);
+    if (!this.player.moving) this.syncActor(this.player);
+    if (this.ping && !this.ping.moving) this.syncActor(this.ping);
+    for (const { actor } of this.npcs) if (!actor.moving) this.syncActor(actor);
+    // Nur verdeckende Vordergrundobjekte ausblenden, bis Alex wieder sichtbar ist.
+    const hero = this.player.sprite;
+    for (const { obj, pixels } of this.foreground) {
+      const x = hero.x - obj.x + obj.displayOriginX;
+      const y = hero.y - obj.y + obj.displayOriginY;
+      const hidden = obj.depth > hero.depth && (pixels.get(x, y-14) || pixels.get(x, y-6));
+      obj.alpha = Phaser.Math.Linear(obj.alpha, hidden ? 0.4 : 1, Math.min(1, dt / 90));
+    }
     this.ambiente?.update(dt);
     this.net?.update(dt, this.player.x, this.player.y);
     const tint = this.net?.on ? 0x9aa8ff : 0xffffff;
@@ -450,8 +491,8 @@ export class WorldScene extends Phaser.Scene {
     const py = Phaser.Math.Linear(a.fromY, a.y, k) * TILE + 8;
     const mw = this.parsed.width * TILE;
     const mh = this.parsed.height * TILE;
-    const sx = mw <= cam.width ? -(cam.width - mw) / 2 : Phaser.Math.Clamp(px - cam.width / 2, 0, mw - cam.width);
-    const sy = mh <= cam.height ? -(cam.height - mh) / 2 : Phaser.Math.Clamp(py - cam.height / 2, 0, mh - cam.height);
+    const sx = mw <= cam.displayWidth ? (mw - cam.displayWidth) / 2 : Phaser.Math.Clamp(px - cam.displayWidth / 2, 0, mw - cam.displayWidth);
+    const sy = mh <= cam.displayHeight ? (mh - cam.displayHeight) / 2 : Phaser.Math.Clamp(py - cam.displayHeight / 2, 0, mh - cam.displayHeight);
     cam.setScroll(Math.round(sx), Math.round(sy));
   }
 

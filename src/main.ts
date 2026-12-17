@@ -9,14 +9,6 @@ import { MinigameLabScene } from './engine/scenes/MinigameLabScene';
 import { PAL } from './engine/gfx/palette';
 import { audio } from './engine/audio/Audio';
 
-const W = 320;
-const H = 180;
-
-/** Ganzzahlige Vergrößerung, damit jeder Pixel gleich groß bleibt. */
-function zoomFor(): number {
-  return Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H)));
-}
-
 const input = new Input();
 // Ton startet erst nach der ersten Nutzeraktion (Vorgabe der Browser).
 for (const ev of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(ev, () => audio.entsperren(), { capture: true });
@@ -24,18 +16,16 @@ for (const ev of ['keydown', 'pointerdown', 'touchstart']) window.addEventListen
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'spiel',
-  width: W,
-  height: H,
+  width: 960,
+  height: 540,
   pixelArt: true,
   roundPixels: true,
   backgroundColor: PAL.nacht,
-  scale: { mode: Phaser.Scale.NONE, zoom: zoomFor(), autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { keyboard: false },
   scene: [BootScene, TitleScene, PrologScene, WorldScene, ContactSheetScene, MinigameLabScene],
 });
 
 game.registry.set('input', input);
 game.events.on(Phaser.Core.Events.PRE_STEP, () => input.update());
-window.addEventListener('resize', () => game.scale.setZoom(zoomFor()));
-
 (window as unknown as { __game: Phaser.Game }).__game = game;

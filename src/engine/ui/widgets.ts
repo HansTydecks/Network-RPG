@@ -10,9 +10,13 @@ export const SCREEN_H = 180;
 
 /** Fenster im Stil alter Konsolen-RPGs: dunkler Grund, heller Doppelrahmen. */
 export function drawPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: string = PAL.ink, alpha = 0.96) {
-  g.fillStyle(hexToInt(fill), alpha).fillRect(x, y, w, h);
-  g.lineStyle(1, hexToInt(PAL.weiss), 1).strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
-  g.lineStyle(1, hexToInt(PAL.grau2), 1).strokeRect(x + 3.5, y + 3.5, w - 7, h - 7);
+  g.fillStyle(0x040920, 0.48).fillRoundedRect(x, y + 1.5, w, h, 2);
+  g.fillStyle(0x080f28).fillRoundedRect(x, y, w, h, 2);
+  g.fillStyle(0x6094b9).fillRoundedRect(x + 0.7, y + 0.7, w - 1.4, h - 1.4, 1.6);
+  g.fillStyle(fill === PAL.ink ? 0x101e3b : hexToInt(fill), alpha)
+    .fillRoundedRect(x + 1.3, y + 1.3, w - 2.6, h - 2.6, 1);
+  g.fillStyle(0xc3ebff, 0.12).fillRect(x + 2, y + 1.4, w - 4, 1);
+  for (const dx of [x + 2, x + w - 6]) g.fillStyle(0xffda86).fillRect(dx, y + 0.6, 4, 0.8);
 }
 
 /** Text im UI. Mit `maxWidth` wird an Wortgrenzen umgebrochen, damit nichts über den Rand läuft. */

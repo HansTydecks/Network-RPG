@@ -2,57 +2,6 @@ import { PAL } from '../../engine/gfx/palette';
 import { PixBuf } from '../../engine/gfx/pixbuf';
 import { dunkler, heller, mix } from '../../engine/gfx/farbe';
 
-/**
- * Figuren-Vorlage (16×16, Chibi-Stil). Rollen-Buchstaben werden pro Figur eingefärbt:
- * o Umriss, s Haut, e Auge, h Haare, c Oberteil, p Hose, f Schuhe, g Brille/Extra.
- * Frames je Richtung: 0 = stehen, 1 = Schritt A, 2 = Schritt B. „right" = gespiegeltes „left".
- */
-const HEAD_DOWN = [
-  '............',
-  '...oooooo...',
-  '..ohHHhhho..',
-  '.ohHhhhhhdo.',
-  '.ohhhhhhhdo.',
-  '.ohssssssdo.',
-  '.osesssseso.',
-  '.osrssssrSo.',
-  '..ooSSSSoo..',
-];
-const HEAD_UP = [
-  '............',
-  '...oooooo...',
-  '..ohHHhhho..',
-  '.ohHhhhhhdo.',
-  '.ohhhhhhhdo.',
-  '.ohhhhhhhdo.',
-  '.ohhhhhhddo.',
-  '.odhhhhhddo.',
-  '..oodddddo..',
-];
-const HEAD_LEFT = [
-  '............',
-  '...ooooo....',
-  '..oHHhhhoo..',
-  '.oHhhhhhhho.',
-  '.ohhhhhhhdo.',
-  '.osshhhhhdo.',
-  '.oeshhhhhdo.',
-  '.osrshhhddo.',
-  '..ooSSssoo..',
-];
-const BODY_FRONT = ['.oLccccccCo.', 'osLccccccCSo', 'osccccccCCSo', '.opppppppPo.'];
-const BODY_SIDE = ['..oLcccCCo..', '..occcsCCo..', '..occcSCCo..', '..opppppPo..'];
-const LEGS_FRONT = [
-  ['.oppo..oPPo.', '.oppo..oPPo.', '.offo..oFFo.'],
-  ['.oppo..oPPo.', '.offo..oPPo.', '..oo...oFFo.'],
-  ['.oppo..oPPo.', '.oppo..oFFo.', '.offo...oo..'],
-];
-const LEGS_SIDE = [
-  ['...opppPo...', '...opppPo...', '...offFFo...'],
-  ['..oppo.oPPo.', '.oppo...oPPo', '.offo...oFFo'],
-  ['...oppPo....', '..opppPo....', '..offFFo....'],
-];
-
 export type CharDir = 'down' | 'up' | 'left';
 
 export interface CharColors {
@@ -64,56 +13,106 @@ export interface CharColors {
   e?: string;
 }
 
-function frame(dir: CharDir, step: number, col: CharColors, extra?: (b: PixBuf, dir: CharDir) => void): PixBuf {
-  const head = dir === 'down' ? HEAD_DOWN : dir === 'up' ? HEAD_UP : HEAD_LEFT;
-  const body = dir === 'left' ? BODY_SIDE : BODY_FRONT;
-  const legs = (dir === 'left' ? LEGS_SIDE : LEGS_FRONT)[step];
-  const grid = [...head, ...body, ...legs].map((r) => r.padStart(14, '.').padEnd(16, '.'));
-  const b = new PixBuf(16, 16);
-  b.grid(grid, {
-    o: PAL.ink,
-    s: col.s,
-    S: dunkler(col.s, 0.18),
-    r: mix(col.s, PAL.rot3, 0.3),
-    e: col.e ?? PAL.ink,
-    h: col.h,
-    H: heller(col.h, 0.35),
-    d: dunkler(col.h, 0.25),
-    c: col.c,
-    L: heller(col.c, 0.25),
-    C: dunkler(col.c, 0.22),
-    p: col.p,
-    P: dunkler(col.p, 0.25),
-    f: col.f,
-    F: dunkler(col.f, 0.3),
-  });
-  extra?.(b, dir);
-  return b;
+/** Alle Weltfiguren bleiben auf demselben Pixelraster wie ihre Umgebung. */
+function frame(dir: CharDir, step: number, art: CharacterArt, blink = false): PixBuf {
+  const { id, colors: c } = art;
+  const b = new PixBuf(18, 23);
+  const side = dir === 'left', back = dir === 'up';
+  const skin = c.s, shade = dunkler(skin, 0.22);
+  const hair = c.h, dark = dunkler(hair, 0.38), light = heller(hair, 0.36);
+  const coat = c.c, seam = dunkler(coat, 0.44);
+  const style = [...id].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  const long = ['ada', 'mama', 'lina', 'mia', 'krause', 'berger', 'sommer'].includes(id);
+  const hero = id === 'alex';
+  const accent = hero ? '#ffd96a' : [PAL.creme, PAL.gelb, PAL.blau4, PAL.orange][style % 4];
+
+  for (let i = 0; i < 2; i++) {
+    const lift = step === i + 1 ? 1 : 0;
+    const x = side ? 7 + (i ? 1 : -1) * (step ? 3 : 1) : 4 + i * 6;
+    b.rect(x, 17, 4, 4, dunkler(c.p, 0.34)).rect(x, 17, 2, 3, c.p);
+    b.rect(x, 20-lift, 4, 2, c.f).hline(x, 20-lift, 3, heller(c.f, 0.45));
+    b.set(x+3, 21-lift, dunkler(c.f, 0.35));
+  }
+  b.rect(4, 12, 10, 6, seam).rect(5, 13, 8, 4, coat);
+  if (!back && !side) {
+    b.vline(8, 14, 4, seam).vline(9, 14, 3, heller(coat, 0.4));
+    b.hline(6, 13, 6, accent).hline(8, 14, 2, accent);
+    if (hero) for (const x of [5, 12]) b.vline(x, 13, 4, PAL.braun2).set(x, 16, accent);
+  }
+  for (const x of side ? [8] : [3, 13]) {
+    const y = 13 - Number(step === (x < 9 ? 2 : 1));
+    b.rect(x, y, 2, 4, coat).vline(x, y, 3, heller(coat, 0.32)).hline(x, y+3, 2, seam);
+    b.rect(x, y+4, 2, 2, shade).hline(x, y+4, 2, skin);
+  }
+  if (hero && (back || side)) {
+    const x = side ? 12 : 5, w = side ? 4 : 8;
+    b.rect(x, 13, w, 6, PAL.braun1).rect(x+1, 13, w-2, 5, PAL.braun3);
+    b.hline(x, 15, w, PAL.braun1).rect(x+w/2-1, 15, 2, 2, accent);
+  }
+  b.disc(8.5, 7, 6.3, dark).rect(3, 5, 12, 6, dark);
+  b.disc(8, 6, 5.5, hair).rect(3, 5, 10, 5, hair);
+  if (long && back) b.rect(3, 8, 12, 7, hair).hline(3, 14, 12, dark);
+  if (!back) {
+    const x = side ? 2 : 4, w = side ? 8 : 10;
+    b.rect(x, 6, w, 6, shade).rect(x, 7, w, 4, skin).hline(x+1, 11, w-2, skin);
+    for (const eye of side ? [4] : [5, 11]) {
+      b.rect(eye, blink ? 9 : 8, 2, blink ? 1 : 2, c.e ?? PAL.ink);
+      if (!blink) b.set(eye, 8, PAL.weiss);
+      b.hline(eye, 10, 2, mix(skin, PAL.rot3, 0.52));
+      if (art.brille) b.frame(eye-1, 7, 4, 4, PAL.grau1).set(eye, 8, PAL.blau4);
+    }
+    if (art.brille && !side) b.hline(8, 8, 2, PAL.grau1);
+    if (side) b.rect(8, 6, 6, 5, hair).rect(8, 9, 2, 2, shade);
+    else b.hline(8, 11, 2, dunkler(shade, 0.22));
+    if (long) for (const i of side ? [13] : [2, 14]) b.rect(i, 6, 2, 8, hair).vline(i, 7, 5, light);
+    for (let i = 3; i < 14; i++) {
+      const length = 1 + (i + style) % (hero ? 4 : 3);
+      b.vline(i, 4, length, hair).set(i, 4 + length, dark);
+    }
+  }
+  if (hero || style % 3 === 0) b.hline(3, 2, 6, hair).hline(10, 1, 4, hair).hline(1, 5, 4, hair);
+  b.hline(5, 3, 4, light).hline(4, 4, 2, light).hline(10, 4, 2, light).set(5, 3, heller(light, 0.4));
+  if (long) {
+    const x = side ? 14 : 3;
+    b.disc(x, 4, 2, dark).disc(x, 3, 1, hair).hline(x-1, 5, 3, accent);
+  } else if (id === 'opa' && !side && !back) {
+    b.hline(6, 10, 6, PAL.grau4).hline(7, 11, 4, PAL.weiss);
+  } else if (!hero && !art.extra && style % 4 === 1) {
+    for (let x = 4; x < 15; x += 3) b.disc(x, 4, 2, hair).set(x, 3, light);
+  }
+  art.extra?.(b, dir);
+  return b.outline('#121327');
+}
+
+/** Kopf und Schultern sinken einen Pixel, die Füße stehen fest. */
+export function idleFrame(standing: PixBuf) {
+  return new PixBuf(standing.w, standing.h)
+    .blit(standing.crop(0, 0, standing.w, 16), 0, 1)
+    .blit(standing.crop(0, 17, standing.w, standing.h-17), 0, 17);
 }
 
 export interface CharacterArt {
   id: string;
   colors: CharColors;
+  brille?: boolean;
   extra?: (b: PixBuf, dir: CharDir) => void;
 }
 
-/** Opa Werner trägt eine Brille (nur von vorn und seitlich sichtbar). */
-const opaBrille = (b: PixBuf, dir: CharDir) => {
-  if (dir === 'down') b.hline(4, 6, 3, PAL.grau1).hline(9, 6, 3, PAL.grau1).set(7, 6, PAL.grau1).set(8, 6, PAL.grau1);
-  if (dir === 'left') b.hline(3, 6, 3, PAL.grau1);
-};
-
 export const CHARACTERS: CharacterArt[] = [
   { id: 'alex', colors: { s: PAL.haut1, h: PAL.braun2, c: PAL.blau3, p: PAL.blau1, f: PAL.rot2 } },
-  { id: 'opa', colors: { s: PAL.haut1, h: PAL.grau4, c: PAL.braun3, p: PAL.grau2, f: PAL.braun1 }, extra: opaBrille },
+  { id: 'opa', colors: { s: PAL.haut1, h: PAL.grau4, c: PAL.braun3, p: PAL.grau2, f: PAL.braun1 }, brille: true },
   { id: 'mama', colors: { s: PAL.haut2, h: PAL.braun1, c: PAL.lila2, p: PAL.grau1, f: PAL.ink } },
   { id: 'papa', colors: { s: PAL.haut1, h: PAL.gelb, c: PAL.gruen3, p: PAL.gruen1, f: PAL.weiss } },
 ];
 
+export function blinkFrame(art: CharacterArt) {
+  return frame('down', 0, art, true);
+}
+
 /** 9 Frames: down 0–2, up 3–5, left 6–8. */
 export function characterFrames(art: CharacterArt): PixBuf[] {
   const out: PixBuf[] = [];
-  for (const dir of ['down', 'up', 'left'] as CharDir[]) for (let s = 0; s < 3; s++) out.push(frame(dir, s, art.colors, art.extra));
+  for (const dir of ['down', 'up', 'left'] as CharDir[]) for (let s = 0; s < 3; s++) out.push(frame(dir, s, art));
   return out;
 }
 
@@ -356,7 +355,7 @@ export function usbIcon(): PixBuf {
 
 // Kapitel 2: Knotenburg
 CHARACTERS.push(
-  { id: 'work', colors: { s: PAL.haut2, h: PAL.braun1, c: PAL.blau4, p: PAL.grau1, f: PAL.ink }, extra: opaBrille },
+  { id: 'work', colors: { s: PAL.haut2, h: PAL.braun1, c: PAL.blau4, p: PAL.grau1, f: PAL.ink }, brille: true },
   { id: 'mia', colors: { s: PAL.haut1, h: PAL.rot2, c: PAL.gruen3, p: PAL.blau1, f: PAL.weiss } },
   { id: 'jonas', colors: { s: PAL.haut3, h: PAL.ink, c: PAL.orange, p: PAL.grau2, f: PAL.ink } },
   { id: 'fahrer', colors: { s: PAL.haut1, h: PAL.gelb, c: PAL.blau2, p: PAL.blau1, f: PAL.ink } },
@@ -395,7 +394,7 @@ CHARACTERS.push(
   { id: 'lange', colors: { s: PAL.haut1, h: PAL.grau3, c: PAL.creme, p: PAL.grau2, f: PAL.braun1 } },
   { id: 'schulz', colors: { s: PAL.haut1, h: PAL.braun3, c: PAL.gruen2, p: PAL.grau1, f: PAL.ink } },
   { id: 'berger', colors: { s: PAL.haut1, h: PAL.weiss, c: PAL.rot3, p: PAL.lila1, f: PAL.braun1 } },
-  { id: 'weber', colors: { s: PAL.haut3, h: PAL.braun1, c: PAL.lila2, p: PAL.blau1, f: PAL.ink }, extra: opaBrille },
+  { id: 'weber', colors: { s: PAL.haut3, h: PAL.braun1, c: PAL.lila2, p: PAL.blau1, f: PAL.ink }, brille: true },
   { id: 'sommer', colors: { s: PAL.haut1, h: PAL.orange, c: PAL.gelb, p: PAL.braun2, f: PAL.ink } },
 );
 
@@ -428,7 +427,7 @@ export function taubenfederIcon(): PixBuf {
 
 // Kapitel 3
 CHARACTERS.push(
-  { id: 'yilmaz', colors: { s: PAL.haut2, h: PAL.ink, c: PAL.weiss, p: PAL.blau1, f: PAL.ink }, extra: opaBrille },
+  { id: 'yilmaz', colors: { s: PAL.haut2, h: PAL.ink, c: PAL.weiss, p: PAL.blau1, f: PAL.ink }, brille: true },
   { id: 'kalle', colors: { s: PAL.haut1, h: PAL.grau3, c: PAL.gelb, p: PAL.grau1, f: PAL.braun1 } },
 );
 
@@ -457,7 +456,7 @@ export function grubenlampeIcon(): PixBuf {
 // Kapitel 4
 CHARACTERS.push(
   { id: 'kevin', colors: { s: PAL.haut1, h: PAL.lila2, c: PAL.ink, p: PAL.grau1, f: PAL.rot2 } },
-  { id: 'schubert', colors: { s: PAL.haut1, h: PAL.grau4, c: PAL.braun2, p: PAL.grau2, f: PAL.ink }, extra: opaBrille },
+  { id: 'schubert', colors: { s: PAL.haut1, h: PAL.grau4, c: PAL.braun2, p: PAL.grau2, f: PAL.ink }, brille: true },
 );
 
 export function postkarteIcon(): PixBuf {
@@ -486,7 +485,7 @@ export function reisepassIcon(): PixBuf {
 
 // Kapitel 5
 CHARACTERS.push(
-  { id: 'ada', colors: { s: PAL.haut2, h: PAL.rot2, c: PAL.netzKabel, p: PAL.grau1, f: PAL.ink }, extra: opaBrille },
+  { id: 'ada', colors: { s: PAL.haut2, h: PAL.rot2, c: PAL.netzKabel, p: PAL.grau1, f: PAL.ink }, brille: true },
   { id: 'leon', colors: { s: PAL.haut1, h: PAL.braun3, c: PAL.gruen3, p: PAL.blau1, f: PAL.weiss } },
   { id: 'sato', colors: { s: PAL.haut1, h: PAL.ink, c: PAL.rot2, p: PAL.grau1, f: PAL.ink } },
   { id: 'sigrun', colors: { s: PAL.haut1, h: PAL.gelb, c: PAL.blau3, p: PAL.grau2, f: PAL.braun1 } },

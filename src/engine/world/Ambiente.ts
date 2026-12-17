@@ -53,7 +53,8 @@ export class Ambiente {
   }
 
   private sicht(): Phaser.Geom.Rectangle {
-    return this.scene.cameras.main.worldView;
+    const cam = this.scene.cameras.main;
+    return new Phaser.Geom.Rectangle(cam.scrollX, cam.scrollY, cam.displayWidth, cam.displayHeight);
   }
 
   private neu(art: AmbienteArt, x: number, y: number) {

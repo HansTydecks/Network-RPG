@@ -239,18 +239,17 @@ export const FLAVOR_TILES: TileDef[] = [
 
 // ---------- Figuren ohne feste Aufgabe ----------
 
-const muetze = (farbe: string) => (b: PixBuf, dir: CharDir) => {
-  b.hline(4, 1, 8, farbe).hline(3, 2, 10, farbe).set(dir === 'left' ? 2 : 12, 3, farbe);
+const muetze = (farbe: string) => (b: PixBuf) => {
+  b.rect(4, 2, 10, 2, farbe).rect(2, 4, 14, 2, dunkler(farbe, 0.3)).hline(6, 1, 6, heller(farbe, 0.25));
 };
 const kappe = (farbe: string) => (b: PixBuf, dir: CharDir) => {
-  b.hline(4, 1, 8, farbe).hline(3, 2, 10, farbe);
-  if (dir === 'down') b.hline(4, 3, 8, dunkler(farbe, 0.3));
-  if (dir === 'left') b.hline(1, 3, 4, dunkler(farbe, 0.3));
+  muetze(farbe)(b);
+  if (dir !== 'up') b.hline(dir === 'left' ? 1 : 4, 6, 10, dunkler(farbe, 0.4));
 };
-const stirnband = (b: PixBuf) => b.hline(3, 3, 10, PAL.rot3);
+const stirnband = (b: PixBuf) => b.rect(2, 5, 14, 1, PAL.rot3);
 const bart = (b: PixBuf, dir: CharDir) => {
-  if (dir === 'down') b.hline(4, 8, 8, PAL.grau4).hline(5, 9, 6, PAL.grau4);
-  if (dir === 'left') b.hline(2, 8, 4, PAL.grau4);
+  if (dir === 'down') b.hline(4, 11, 10, PAL.grau4).rect(6, 12, 6, 2, PAL.grau4);
+  if (dir === 'left') b.rect(2, 11, 5, 2, PAL.grau4);
 };
 
 CHARACTERS.push(

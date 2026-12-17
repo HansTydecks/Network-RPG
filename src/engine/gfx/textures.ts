@@ -8,7 +8,7 @@ import { kompassIcon, netzblickV4Icon, subnetzmaskeIcon } from '../../content/ar
 import { postkarteIcon, quelltextIcon, reisepassIcon } from '../../content/art/characters';
 import { grubenlampeIcon, netzblickV3Icon, schluesselpaarIcon } from '../../content/art/characters';
 import { caesarScheibeIcon, echtheitslupeIcon, fremderStickIcon, netzblickV2Icon, schluessel7Icon, taubenfederIcon } from '../../content/art/characters';
-import { CHARACTERS, kabelbinderIcon, usbIcon, binaerKarteIcon, fernbedienungIcon, fotoIcon, kruemelFrames, schluesselIcon, briefIcon, funkstilleSymbol, characterFrames, markeIcon, morseFrames, netzblickIcon, packetSprite, pingFrames, zettelIcon } from '../../content/art/characters';
+import { CHARACTERS, blinkFrame, idleFrame, kabelbinderIcon, usbIcon, binaerKarteIcon, fernbedienungIcon, fotoIcon, kruemelFrames, schluesselIcon, briefIcon, funkstilleSymbol, characterFrames, markeIcon, morseFrames, netzblickIcon, packetSprite, pingFrames, zettelIcon } from '../../content/art/characters';
 import { prologBackground, prologHand } from '../../content/art/prolog';
 import { blattFrames, bluetenFrames, enteFrames, flockeBild, gluehwurmBild, goldfederIcon, hundFrames, moeweFrames, morseGeschenkIcon, pingCoolFrames, schmetterlingFrames, taubenringIcon, tropfenBild, wolkenschatten } from '../../content/art/flavor';
 
@@ -99,7 +99,10 @@ function addTileset(scene: Phaser.Scene) {
 export function buildAllTextures(scene: Phaser.Scene) {
   addFont(scene);
   addTileset(scene);
-  for (const c of CHARACTERS) addSheet(scene, `char_${c.id}`, characterFrames(c));
+  for (const c of CHARACTERS) {
+    const walk = characterFrames(c);
+    addSheet(scene, `char_${c.id}`, [...walk, blinkFrame(c), ...[0, 3, 6].map(i => idleFrame(walk[i]))]);
+  }
   addSheet(scene, 'ping', pingFrames());
   addImage(scene, 'paket_netz', packetSprite());
   addImage(scene, 'icon_netzblick_v1', netzblickIcon());
@@ -151,6 +154,7 @@ export function buildAllTextures(scene: Phaser.Scene) {
   // Einzelne Kacheln auch als eigene Bilder (für Gegenstände, die erst später auftauchen)
   TILES.forEach((t) => addImage(scene, `tile_${t.id}`, kachelBild(t)));
   addImage(scene, 'schatten', bodenschatten());
+  addImage(scene, 'ping_shadow', bodenschatten(9, 4));
   const px = new PixBuf(1, 1, '#ffffff');
   addImage(scene, 'pixel', px);
 }

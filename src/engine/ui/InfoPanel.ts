@@ -18,6 +18,7 @@ export class InfoPanel implements Modal {
   private detail: Phaser.GameObjects.BitmapText[] = [];
   private icon?: Phaser.GameObjects.Image;
   private index = 0;
+  private highlight?: Phaser.GameObjects.Rectangle;
 
   constructor(private scene: Phaser.Scene, heading: string, private entries: InfoEntry[], emptyText: string, private onClose: () => void = () => {}) {
     this.root = screenContainer(scene, 1250);
@@ -31,8 +32,10 @@ export class InfoPanel implements Modal {
       this.root.add(uiText(scene, 12, 28, emptyText, PAL.grau3));
       return;
     }
+    this.highlight = scene.add.rectangle(7, 25, 100, 11, 0x28517a).setOrigin(0).setScrollFactor(0);
+    this.root.add(this.highlight);
     entries.forEach((e, i) => {
-      const t = uiText(scene, 18, 26 + i * 12, e.titel.length > 15 ? e.titel.slice(0, 14) + '…' : e.titel);
+      const t = uiText(scene, 10, 26 + i * 12, e.titel.length > 15 ? e.titel.slice(0, 14) + '…' : e.titel);
       t.setInteractive(new Phaser.Geom.Rectangle(-6, -2, 94, 12), Phaser.Geom.Rectangle.Contains);
       t.on('pointerdown', () => this.select(i));
       this.titles.push(t);
@@ -48,7 +51,12 @@ export class InfoPanel implements Modal {
 
   private select(i: number) {
     this.index = i;
-    this.titles.forEach((t, j) => t.setTint(j === i ? 0xffcd75 : 0xf4f4f4).setText((j === i ? '▸' : ' ') + t.text.replace(/^[▸ ]/, '')));
+    const first = Math.max(0, Math.min(i - 5, this.entries.length - 12));
+    this.highlight?.setY(25 + (i - first) * 12);
+    this.titles.forEach((t, j) => {
+      t.setVisible(j >= first && j < first + 12).setY(26 + (j - first) * 12);
+      t.setTint(j === i ? 0xffcd75 : 0xf4f4f4).setText((j === i ? '▸' : ' ') + t.text.replace(/^[▸ ]/, ''));
+    });
     const e = this.entries[i];
     const lines = [e.titel, '', ...wrapText(e.text, 188)];
     this.detail.forEach((d, j) => d.setText(lines[j] ?? '').setTint(j === 0 ? 0x73eff7 : 0xf4f4f4));
